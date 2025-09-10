@@ -1,0 +1,310 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تحليل إنتاج النفط</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Babel to transpile JSX in the browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Cairo', 'sans-serif'],
+            },
+          },
+        },
+      }
+    </script>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.1.1",
+    "react-dom/client": "https://aistudiocdn.com/react-dom@^19.1.1/client",
+    "recharts": "https://aistudiocdn.com/recharts@^3.2.0"
+  }
+}
+</script>
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel" data-type="module">
+      import React, { useState } from 'react';
+      import ReactDOM from 'react-dom/client';
+      import { BarChart, Bar, LineChart, Line, PieChart, Pie, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
+
+      // --- From types.ts ---
+      var ChartType;
+      (function (ChartType) {
+          ChartType["Bar"] = "bar";
+          ChartType["Line"] = "line";
+          ChartType["Pie"] = "pie";
+      })(ChartType || (ChartType = {}));
+
+      // --- From constants.ts ---
+      const OIL_PRODUCTION_DATA = [
+        { rank: 1, country: "الولايات المتحدة", continent: "أمريكا الشمالية", production: 13264000 },
+        { rank: 2, country: "روسيا", continent: "أوروبا/ آسيا", production: 10126000 },
+        { rank: 3, country: "السعودية", continent: "آسيا", production: 8950000 },
+        { rank: 4, country: "كندا", continent: "أمريكا الشمالية", production: 4990000 },
+        { rank: 5, country: "العراق", continent: "آسيا", production: 4375000 },
+        { rank: 6, country: "الصين", continent: "آسيا", production: 4172000 },
+        { rank: 7, country: "إيران", continent: "آسيا", production: 4084000 },
+        { rank: 8, country: "البرازيل", continent: "أمريكا الجنوبية", production: 3585000 },
+        { rank: 9, country: "الإمارات", continent: "آسيا", production: 3300000 },
+        { rank: 10, country: "الكويت", continent: "آسيا", production: 2644000 },
+      ];
+
+      // --- From components/Header.tsx ---
+      const Header = () => {
+        return (
+          <header className="text-center mb-8">
+            <h1 className="text-4xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-cyan-300">
+              إنتاج النفط العالمي
+            </h1>
+            <p className="text-slate-400 mt-2 text-lg">
+              تحليل بيانات ديسمبر 2023 (برميل/يوم)
+            </p>
+          </header>
+        );
+      };
+
+      // --- From components/ChartSelector.tsx ---
+      const ChartSelector = ({ activeChart, onSelectChart }) => {
+        const options = [
+          { type: ChartType.Bar, label: 'أعمدة بيانية' },
+          { type: ChartType.Line, label: 'منحنى بياني' },
+          { type: ChartType.Pie, label: 'دائرة نسبية' },
+        ];
+
+        return (
+          <div className="flex justify-center items-center bg-slate-800 rounded-full p-1.5 shadow-lg border border-slate-700 max-w-md mx-auto">
+            {options.map((option) => (
+              <button
+                key={option.type}
+                onClick={() => onSelectChart(option.type)}
+                className={`w-full py-2.5 px-4 text-sm sm:text-base font-bold rounded-full transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-800 focus:ring-sky-500 ${
+                  activeChart === option.type
+                    ? 'bg-sky-500 text-white shadow-md'
+                    : 'text-slate-300 hover:bg-slate-700/50'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        );
+      };
+
+      // --- From components/OilBarChart.tsx ---
+      const OilBarChart = ({ data }) => {
+        const CustomTooltip = ({ active, payload, label }) => {
+          if (active && payload && payload.length) {
+            return (
+              <div className="bg-slate-900/80 backdrop-blur-sm p-3 border border-slate-700 rounded-lg shadow-lg">
+                <p className="font-bold text-cyan-400">{`${label}`}</p>
+                <p className="text-slate-300">{`الإنتاج : ${new Intl.NumberFormat('en-US').format(payload[0].value)}`}</p>
+              </div>
+            );
+          }
+          return null;
+        };
+
+        const formatYAxisTick = (tick) => {
+          if (tick >= 1000000) {
+            return `${tick / 1000000}M`;
+          }
+          return tick.toString();
+        };
+
+        return (
+          <div style={{ width: '100%', height: 500 }}>
+            <ResponsiveContainer>
+              <BarChart
+                data={data}
+                margin={{ top: 5, right: 20, left: 30, bottom: 5 }}
+                dir="ltr"
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#475569" />
+                <XAxis dataKey="country" stroke="#94a3b8" tick={{ fill: '#e2e8f0', fontSize: 12, textAnchor: 'end' }} angle={-45} height={70} interval={0} />
+                <YAxis stroke="#94a3b8" tick={{ fill: '#e2e8f0' }} tickFormatter={formatYAxisTick} label={{ value: 'الإنتاج (برميل/يوم)', angle: -90, position: 'insideLeft', fill: '#e2e8f0', dy: 40, dx: -20 }}/>
+                <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(14, 165, 233, 0.1)' }} />
+                <Legend wrapperStyle={{ color: '#e2e8f0' }} formatter={(value) => <span className="text-slate-300">{value}</span>} />
+                <defs>
+                  <linearGradient id="colorProduction" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.8}/>
+                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.6}/>
+                  </linearGradient>
+                </defs>
+                <Bar dataKey="production" name="الإنتاج" fill="url(#colorProduction)" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        );
+      };
+
+      // --- From components/OilLineChart.tsx ---
+      const OilLineChart = ({ data }) => {
+        const CustomTooltip = ({ active, payload, label }) => {
+          if (active && payload && payload.length) {
+            return (
+              <div className="bg-slate-900/80 backdrop-blur-sm p-3 border border-slate-700 rounded-lg shadow-lg">
+                <p className="font-bold text-cyan-400">{`${label}`}</p>
+                <p className="text-slate-300">{`الإنتاج : ${new Intl.NumberFormat('en-US').format(payload[0].value)}`}</p>
+              </div>
+            );
+          }
+          return null;
+        };
+
+        const formatYAxisTick = (tick) => {
+          if (tick >= 1000000) {
+            return `${tick / 1000000}M`;
+          }
+          return tick.toString();
+        };
+
+        return (
+          <div style={{ width: '100%', height: 500 }}>
+            <ResponsiveContainer>
+              <LineChart
+                data={data}
+                margin={{ top: 5, right: 20, left: 30, bottom: 5 }}
+                dir="ltr"
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#475569" />
+                <XAxis dataKey="country" stroke="#94a3b8" tick={{ fill: '#e2e8f0', fontSize: 12, textAnchor: 'end' }} angle={-45} height={70} interval={0} />
+                <YAxis stroke="#94a3b8" tick={{ fill: '#e2e8f0' }} tickFormatter={formatYAxisTick} label={{ value: 'الإنتاج (برميل/يوم)', angle: -90, position: 'insideLeft', fill: '#e2e8f0', dy: 40, dx: -20 }} />
+                <Tooltip content={<CustomTooltip />} cursor={{ stroke: '#0ea5e9', strokeWidth: 1, strokeDasharray: '3 3' }} />
+                <Legend wrapperStyle={{ color: '#e2e8f0' }} formatter={(value) => <span className="text-slate-300">{value}</span>}/>
+                <defs>
+                  <linearGradient id="lineGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.4}/>
+                    <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <Line type="monotone" dataKey="production" name="الإنتاج" stroke="#0ea5e9" strokeWidth={2} dot={{ r: 4, fill: '#06b6d4' }} activeDot={{ r: 8, stroke: '#0ea5e9', fill: '#fff' }}/>
+                <Area type="monotone" dataKey="production" stroke={false} fill="url(#lineGradient)" />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        );
+      };
+
+      // --- From components/OilPieChart.tsx ---
+      const OilPieChart = ({ data }) => {
+        const COLORS = ['#0ea5e9', '#06b6d4', '#22d3ee', '#67e8f9', '#a5f3fc', '#0e7490', '#155e75', '#164e63', '#083344', '#082f49'];
+
+        const CustomTooltip = ({ active, payload }) => {
+          if (active && payload && payload.length) {
+            const data = payload[0].payload;
+            return (
+              <div className="bg-slate-900/80 backdrop-blur-sm p-3 border border-slate-700 rounded-lg shadow-lg">
+                <p className="font-bold text-cyan-400">{data.country}</p>
+                <p className="text-slate-300">{`الإنتاج : ${new Intl.NumberFormat('en-US').format(data.production)}`}</p>
+                <p className="text-slate-400">{`النسبة: ${(payload[0].percent * 100).toFixed(2)}%`}</p>
+              </div>
+            );
+          }
+          return null;
+        };
+
+        const RADIAN = Math.PI / 180;
+        const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, country }) => {
+          const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+          const x = cx + radius * Math.cos(-midAngle * RADIAN);
+          const y = cy + radius * Math.sin(-midAngle * RADIAN);
+
+          if (percent < 0.05) return null;
+
+          return (
+            <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="font-bold text-xs">
+              {`${(percent * 100).toFixed(0)}%`}
+            </text>
+          );
+        };
+
+        return (
+          <div style={{ width: '100%', height: 500 }}>
+            <ResponsiveContainer>
+              <PieChart>
+                <Pie
+                  data={data}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  label={renderCustomizedLabel}
+                  outerRadius="80%"
+                  fill="#8884d8"
+                  dataKey="production"
+                  nameKey="country"
+                >
+                  {data.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip content={<CustomTooltip />} />
+                <Legend 
+                  wrapperStyle={{ direction: 'ltr', color: '#e2e8f0', lineHeight: '24px' }}
+                  formatter={(value) => <span className="text-slate-300">{value}</span>}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        );
+      };
+
+      // --- From App.tsx ---
+      const App = () => {
+        const [activeChart, setActiveChart] = useState(ChartType.Bar);
+
+        const renderChart = () => {
+          switch (activeChart) {
+            case ChartType.Bar:
+              return <OilBarChart data={OIL_PRODUCTION_DATA} />;
+            case ChartType.Line:
+              return <OilLineChart data={OIL_PRODUCTION_DATA} />;
+            case ChartType.Pie:
+              return <OilPieChart data={OIL_PRODUCTION_DATA} />;
+            default:
+              return <OilBarChart data={OIL_PRODUCTION_DATA} />;
+          }
+        };
+
+        return (
+          <div className="bg-slate-900 min-h-screen text-slate-200 font-sans p-4 sm:p-6 md:p-8">
+            <div className="max-w-7xl mx-auto">
+              <Header />
+              <main>
+                <ChartSelector activeChart={activeChart} onSelectChart={setActiveChart} />
+                <div className="mt-8 bg-slate-800/50 p-4 sm:p-6 rounded-2xl shadow-2xl border border-slate-700">
+                  {renderChart()}
+                </div>
+              </main>
+            </div>
+          </div>
+        );
+      };
+
+      // --- From index.tsx ---
+      const rootElement = document.getElementById('root');
+      if (!rootElement) {
+        throw new Error("Could not find root element to mount to");
+      }
+
+      const root = ReactDOM.createRoot(rootElement);
+      root.render(
+        <React.StrictMode>
+          <App />
+        </React.StrictMode>
+      );
+    </script>
+  </body>
+</html>

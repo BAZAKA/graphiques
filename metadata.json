@@ -1,0 +1,5 @@
+{
+  "name": "Oil Production Visualizer",
+  "description": "An interactive web application that visualizes global oil production data from December 2023. Users can switch between bar, line, and pie charts to analyze the data of top oil-producing countries.",
+  "requestFramePermissions": []
+}
